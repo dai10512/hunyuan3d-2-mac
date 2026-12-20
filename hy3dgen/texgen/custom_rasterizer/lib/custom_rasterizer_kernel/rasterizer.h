@@ -4,7 +4,12 @@
 #include <torch/extension.h>
 #include <vector>
 #include <ATen/ATen.h>
+#ifdef WITH_CUDA
 #include <ATen/cuda/CUDAContext.h> // For CUDA context
+#else
+#define __host__
+#define __device__
+#endif
 
 #define INT64 unsigned long long
 #define MAXINT 2147483647

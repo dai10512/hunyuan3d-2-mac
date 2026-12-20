@@ -123,7 +123,7 @@ class MeshRender():
         camera_distance=1.45, camera_type='orth',
         default_resolution=1024, texture_size=1024,
         use_antialias=True, max_mip_level=None, filter_mode='linear',
-        bake_mode='linear', raster_mode='cr', device='cuda'):
+        bake_mode='linear', raster_mode='cr', device='mps'):
 
         self.device = device
 

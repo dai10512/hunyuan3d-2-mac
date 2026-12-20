@@ -18,9 +18,12 @@ import torch
 
 def rasterize(pos, tri, resolution, clamp_depth=torch.zeros(0), use_depth_prior=0):
     assert (pos.device == tri.device)
+    dev = pos.device
+    if dev.type != 'cuda':  # Mac: kernel is CPU-only
+        pos, tri, clamp_depth = pos.cpu(), tri.cpu(), clamp_depth.cpu()
     findices, barycentric = custom_rasterizer_kernel.rasterize_image(pos[0], tri, clamp_depth, resolution[1],
                                                                      resolution[0], 1e-6, use_depth_prior)
-    return findices, barycentric
+    return findices.to(dev), barycentric.to(dev)
 
 
 def interpolate(col, findices, barycentric, tri):
