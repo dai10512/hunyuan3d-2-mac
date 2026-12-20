@@ -294,7 +294,7 @@ def generation_all(
     model_viewer_html_textured = build_model_viewer_html(save_folder, height=HTML_HEIGHT, width=HTML_WIDTH,
                                                          textured=True)
     if args.low_vram_mode:
-        torch.cuda.empty_cache()
+        torch.cuda.is_available() and torch.cuda.empty_cache()
     return (
         gr.update(value=path),
         gr.update(value=path_textured),
@@ -341,7 +341,7 @@ def shape_generation(
     path = export_mesh(mesh, save_folder, textured=False)
     model_viewer_html = build_model_viewer_html(save_folder, height=HTML_HEIGHT, width=HTML_WIDTH)
     if args.low_vram_mode:
-        torch.cuda.empty_cache()
+        torch.cuda.is_available() and torch.cuda.empty_cache()
     return (
         gr.update(value=path),
         model_viewer_html,
@@ -749,7 +749,7 @@ if __name__ == '__main__':
     shutil.copytree('./assets/env_maps', os.path.join(static_dir, 'env_maps'), dirs_exist_ok=True)
 
     if args.low_vram_mode:
-        torch.cuda.empty_cache()
+        torch.cuda.is_available() and torch.cuda.empty_cache()
     demo = build_app()
     app = gr.mount_gradio_app(app, demo, path="/")
     uvicorn.run(app, host=args.host, port=args.port, workers=1)

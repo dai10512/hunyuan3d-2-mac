@@ -8,6 +8,10 @@ Apple Silicon（M4 Max・MPS）で動かすための改変。ブランチ `mac-p
 - `differentiable_renderer/setup.py`：macOS のリンクで `-dynamiclib` を外した
 - `cuda` の指定を `mps` に変えた（`texgen/pipelines.py`、`hunyuanpaint/pipeline.py`、`mesh_render.py`）
 - MPS は float64 を扱えないので `.float()` を足した（`hunyuanpaint/pipeline.py`、`dehighlight_utils.py`）
+- `gradio_app.py`：`torch.cuda.empty_cache()` を CUDA があるときだけ呼ぶようにした（ブラウザの画面を Mac で動かすため）
+
+## ブラウザの画面（GUI）
+`~/Applications/Hunyuan3D.app` をダブルクリックすると、画面が立ち上がり、http://127.0.0.1:8080 が開く。ログは `~/Library/Logs/Hunyuan3D.log`。このフォルダを動かしたら、アプリの中の `Contents/MacOS/Hunyuan3D` にある `HY=` の1行を直す。
 
 ## 追加した道具
 - `run_mac.py <画像> <出力先>`：1枚の画像から形と色（textured.glb）
