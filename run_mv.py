@@ -25,7 +25,7 @@ pipe = Hunyuan3DDiTFlowMatchingPipeline.from_pretrained(
 )
 pipe.enable_flashvdm()
 mesh = pipe(image=images, num_inference_steps=50 if hq else 5,
-            octree_resolution=512 if hq else 380,
+            octree_resolution=int(os.environ.get("OCTREE", 512)) if hq else 380,
             num_chunks=20000, generator=torch.manual_seed(0), output_type="trimesh")[0]
 mesh.export(os.path.join(out_dir, "shape.glb"))
 print(f"shape done {time.time() - t:.0f}s", flush=True)
