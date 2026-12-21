@@ -7,7 +7,7 @@ import torch
 from PIL import Image
 
 from hy3dgen.rembg import BackgroundRemover
-from hy3dgen.shapegen import Hunyuan3DDiTFlowMatchingPipeline
+from hy3dgen.shapegen import DegenerateFaceRemover, FaceReducer, FloaterRemover, Hunyuan3DDiTFlowMatchingPipeline
 from hy3dgen.texgen import Hunyuan3DPaintPipeline
 
 # (float64 -> float32 for MPS is handled in hy3dgen/texgen/__init__.py)
@@ -27,17 +27,26 @@ if os.path.exists(shape_path):
     mesh = trimesh.load(shape_path, force="mesh")
     print("shape loaded from cache", flush=True)
 else:
+    hq = os.environ.get("HQ") == "1"  # HQ=1: non-turbo model, 50 steps, octree 512 (OCTREE= to override)
     shape = Hunyuan3DDiTFlowMatchingPipeline.from_pretrained(
-        "tencent/Hunyuan3D-2", subfolder="hunyuan3d-dit-v2-0-turbo", device=device
+        "tencent/Hunyuan3D-2", subfolder="hunyuan3d-dit-v2-0" if hq else "hunyuan3d-dit-v2-0-turbo",
+        device=device,
     )
     shape.enable_flashvdm()
-    mesh = shape(image=image, num_inference_steps=5, octree_resolution=380,
+    mesh = shape(image=image, num_inference_steps=50 if hq else 5,
+                 octree_resolution=int(os.environ.get("OCTREE", 512)) if hq else 380,
                  generator=torch.manual_seed(0))[0]
     mesh.export(shape_path)
     print(f"shape done {time.time() - t:.0f}s", flush=True)
     del shape
     if device == "mps":
         torch.mps.empty_cache()
+
+# same clean-up as the web UI before texturing: drop floaters / bad faces, reduce to 40k faces
+mesh = FloaterRemover()(mesh)
+mesh = DegenerateFaceRemover()(mesh)
+mesh = FaceReducer()(mesh)
+print(f"faces for texture: {len(mesh.faces)}", flush=True)
 
 t = time.time()
 paint = Hunyuan3DPaintPipeline.from_pretrained("tencent/Hunyuan3D-2")
