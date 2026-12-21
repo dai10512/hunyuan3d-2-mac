@@ -1,9 +1,12 @@
 # Unofficial Apple Silicon (MPS) port of Hunyuan3D-2
 
 An unofficial fork of [Tencent-Hunyuan/Hunyuan3D-2](https://github.com/Tencent-Hunyuan/Hunyuan3D-2)
-patched to run shape **and texture** generation on Apple Silicon Macs (Metal / MPS), without CUDA.
-Maintained by dai10512 (an individual), not by Tencent. CUDA machines still pick CUDA first,
-but the CUDA path is untested here — for CUDA, upstream is the safer choice.
+patched to run shape **and texture** generation on **Apple Silicon Macs** (Metal / MPS), without CUDA.
+Maintained by dai10512 (an individual), not by Tencent.
+
+**This port is for Macs only.** It has been tested on Apple Silicon (MPS / CPU) only.
+**If you have an NVIDIA GPU, use the official [Hunyuan3D-2](https://github.com/Tencent-Hunyuan/Hunyuan3D-2) instead.**
+(The code still picks CUDA first if it is present, only so that it does not break CUDA machines. That path is not tested here.)
 
 > **Not affiliated with, sponsored or endorsed by Tencent.**
 > Tencent Hunyuan 3D 2.0 is licensed under the Tencent Hunyuan 3D 2.0 Community License Agreement,
@@ -25,15 +28,43 @@ The original README is kept as [README_upstream.md](README_upstream.md).
 |---|---|
 | `custom_rasterizer` | CUDA-only kernel → builds CPU-only on macOS (`setup_mac.py`, `rasterizer_cpu_stub.cpp`, `CR_CPU_ONLY` macro in `rasterizer.h`, set only by `setup_mac.py`). `render.py` rasterizes on CPU and moves results back to the original device. |
 | `differentiable_renderer/setup.py` | Removed `-dynamiclib` from the macOS link flags so the extension links. |
-| Device | Hard-coded `cuda` → auto-select (CUDA, then MPS, then CPU) in `texgen/pipelines.py`, `hunyuanpaint/pipeline.py`, `mesh_render.py`. |
+| Device | Hard-coded `cuda` → auto-select (CUDA if present, else MPS, else CPU) in `texgen/pipelines.py`, `hunyuanpaint/pipeline.py`, `mesh_render.py`. |
 | float64 | MPS has no float64; added `.float()` in `hunyuanpaint/pipeline.py` and `dehighlight_utils.py`. |
 | `gradio_app.py` | Calls `torch.cuda.empty_cache()` only when CUDA is available, so the web UI runs on a Mac. |
 | New scripts | `run_mac.py`, `run_mv.py`, `export_print.py` (see below). |
 
 Every modified or added source file carries a "Modified by / Added by dai10512" notice at the top.
 
-Tested on an M4 Max (128 GB unified memory), macOS, Python 3.11, PyTorch 2.16.
-Smaller Macs may run out of memory during texture generation.
+## Tested environment
+
+Only one machine has been tested. Items marked "unverified" were not measured or recorded.
+
+| Item | Value |
+|---|---|
+| Machine | MacBook Pro (Mac16,6) |
+| Chip | Apple M4 Max (14-core CPU: 10 performance + 4 efficiency, 32-core GPU) |
+| Memory | 36 GB unified memory |
+| OS | macOS 27.0.1 |
+| Python / PyTorch | 3.11.15 / 2.16.0 |
+
+### What was generated
+
+All tests used photos of one object: a toy off-road RC car.
+
+| Run | Input | Result | Time |
+|---|---|---|---|
+| Web UI (`gradio_app.py`, turbo) | 1 photo | Shape only (no texture). Overall form is right; tires come out as smooth blobs, small parts are lumpy. | Unverified |
+| `run_mv.py` (turbo, 5 steps, octree 380) | Several photos (exact views unverified) | Shape + print STL + light GLB. | About 3.5 min or less, including model loading (estimated from file timestamps) |
+| `run_mv.py` (`HQ=1`, 50 steps, octree 512) | 4 photos (front / left / back / right) | Shape + print STL + light GLB. Clearly more detail: tire tread, grille, roof rack. | Unverified |
+| `run_mac.py` texture stage, on the light GLB above | 1 photo | **Textured GLB** (body color, tires, lights). | About 1 min 10 s, including model loading (estimated from file timestamps) |
+
+What it was weak at (seen in the outputs):
+
+- Windows / glass: textured as smeared black patches.
+- Single-photo input: hidden sides and small parts (tires, underside) are guessed and come out vague. Multi-view input was much better.
+- Some HQ runs (`HQ=1` with octree 768, and one other HQ run) left no output. The cause (memory or something else) is unverified.
+
+Peak memory use, and whether a Mac with less memory can run the texture stage, are unverified.
 
 ## Setup
 
@@ -95,7 +126,35 @@ Same as upstream: [Tencent Hunyuan 3D 2.0 Community License Agreement](LICENSE)
 [Tencent-Hunyuan/Hunyuan3D-2](https://github.com/Tencent-Hunyuan/Hunyuan3D-2) を、Apple Silicon の Mac（MPS）で
 形と色（テクスチャ）の両方を作れるように直した非公式版です。Tencent とは関係ありません。
 
+- **Mac 専用です。** 動作を確かめたのは Apple Silicon の Mac（MPS／CPU）だけです
+- **NVIDIA の GPU をお使いの方は、公式の [Hunyuan3D-2](https://github.com/Tencent-Hunyuan/Hunyuan3D-2) を使ってください**
+  - CUDA があれば CUDA を選ぶ処理は残していますが、CUDA の環境を壊さないためのもので、動作は確かめていません
 - 変えたところ：上の「What changed」の表のとおり（CUDA 専用部分を CPU／MPS に置き換え、float64 を float32 に）
 - 動かし方：上の「Setup」「Usage」のとおり。実行時は `PYTORCH_ENABLE_MPS_FALLBACK=1` を付けます
 - モデルの重みは含みません。初回に Hugging Face から取得されます
 - ライセンスは元と同じ Tencent Hunyuan 3D 2.0 Community License です。**EU・英国・韓国では使えません**
+
+### 動作確認した環境
+
+確かめたのは1台だけです。記録のない項目は「未確認」としています。
+
+- 機種：MacBook Pro（Mac16,6）
+- チップ：Apple M4 Max（CPU 14コア［高性能10・高効率4］、GPU 32コア）
+- メモリ：36 GB（ユニファイドメモリ）
+- OS：macOS 27.0.1
+- Python 3.11.15、PyTorch 2.16.0
+
+作ったもの（どれも、おもちゃのオフロードのラジコンカー1台の写真から）：
+
+- Web 画面（turbo）・写真1枚：形のみ（色なし）。全体の形は合うが、タイヤはなめらかな塊になり、細かい部品はでこぼこ。時間は未確認
+- `run_mv.py`（turbo、5ステップ、octree 380）・写真複数枚（どの向きかは未確認）：形・印刷用 STL・軽い GLB。時間はモデルの読み込みを含めて約3.5分以内（ファイルの時刻からの目安）
+- `run_mv.py`（`HQ=1`、50ステップ、octree 512）・写真4枚（前・左・後ろ・右）：タイヤの溝・グリル・ルーフラックまで、はっきり細かくなった。時間は未確認
+- 上の軽い GLB に `run_mac.py` で色付け：**テクスチャ付きの GLB** ができた（車体の色・タイヤ・ライト）。時間はモデルの読み込みを含めて約1分10秒（ファイルの時刻からの目安）
+
+苦手だったもの（出力で見えたこと）：
+
+- 窓・ガラス：黒くにじんだ色になる
+- 写真1枚から：見えない面や細かい部品（タイヤ・車の底）があいまいになる。写真を複数にすると大きく良くなった
+- 一部の高品質の実行（`HQ=1` で octree 768 など）は出力が残っていない。原因（メモリなど）は未確認
+
+メモリの最大使用量と、メモリの少ない Mac で色付けまで動くかは、未確認です。
