@@ -66,13 +66,46 @@ What it was weak at (seen in the outputs):
 - Single-photo input: hidden sides and small parts (tires, underside) are guessed and come out vague. Multi-view input was much better.
 - Some HQ runs (`HQ=1` with octree 768, and one other HQ run) left no output. The cause (memory or something else) is unverified.
 
-Peak memory use, and whether a Mac with less memory can run the texture stage, are unverified.
+Peak memory for the simple-object runs is below (17–24 GB). Whether a Mac with less memory can run the texture stage is unverified.
 
 Renders of the results (3D output only; the input photos are not included):
 
 | 1 photo, shape (turbo) | 4 photos, shape (`HQ=1`) | 4-photo shape + texture |
 |---|---|---|
 | ![shape from 1 photo](assets/mac/shape_1photo.jpg) | ![shape from 4 photos](assets/mac/shape_4photos_hq.jpg) | ![textured](assets/mac/textured.jpg) |
+
+### Simple objects: 1 image vs 4 views, turbo vs HQ
+
+A second test used made-up objects instead of photos: a mug and a box, built as meshes and rendered by `bench/make_test_objects.py` (no photos, nothing copyrighted). `bench/run_bench.py` ran all 8 cases in one go (2026-12-22, about 45 min including 5.5 min of model downloads). Every case finished with shape + texture.
+
+- 1 image: `run_mac.py` with a 3/4 view.
+- 4 views: `run_mv.py` with front / left / back / right, then `run_mac.py` for the texture (color taken from the 3/4 view).
+- turbo: 5 steps, octree 380. HQ (`HQ=1`): non-turbo model, 50 steps, octree 512.
+- The shape is reduced to 40k faces before texturing.
+- Time includes model loading. Memory is the "peak memory footprint" from `/usr/bin/time -l` (largest step). Whether it counts all GPU memory is unverified.
+
+| Case | Mug: time / memory | Box: time / memory |
+|---|---|---|
+| 1 image, turbo | 132 s / 20.1 GB | 124 s / 19.4 GB |
+| 4 views, turbo | 150 s / 18.5 GB | 125 s / 18.6 GB |
+| 1 image, HQ | 314 s / 21.9 GB | 311 s / 17.7 GB |
+| 4 views, HQ | 601 s / 23.6 GB | 583 s / 17.4 GB |
+
+Texture took 49–69 s in every case. HQ mostly adds shape time (about 215 s for 1 image, about 500 s for 4 views).
+
+Left to right: input (3/4 view), 1 image turbo, 4 views turbo, 1 image HQ, 4 views HQ.
+
+![mug results](assets/mac/bench_mug.jpg)
+![box results](assets/mac/bench_box.jpg)
+
+What happened:
+
+- Mug, 1 image turbo: the handle came out broken and bent, with a pale smear inside the cup.
+- Mug, 4 views turbo: the round body became a square box, and fake text was painted on the front. Straight-on views of a cylinder look like rectangles, which may be why (guess).
+- Mug, 1 image HQ: the best mug; round body and a clean handle.
+- Mug, 4 views HQ: handle is right, but the body is a rounded square.
+- Box: all 4 cases gave a correct box. 1 image turbo painted a greenish stain on the front face.
+- For these simple objects, 1 image HQ was the best. 4 views did not help, unlike the RC car photos above.
 
 ## Setup
 
@@ -107,6 +140,7 @@ export PYTORCH_ENABLE_MPS_FALLBACK=1
 ```bash
 # one image -> shape + texture (out/shape.glb, out/textured.glb)
 # note: if out/shape.glb already exists it is reused, so use a new folder per image
+# HQ=1: non-turbo model, 50 steps, octree 512. The shape is reduced to 40k faces before texturing.
 .venv/bin/python run_mac.py input.png out/
 
 # multi-view images -> shape (Hunyuan3D-2mv). HQ=1: 50 steps, octree 512 (OCTREE= to override)
@@ -178,9 +212,32 @@ Same as upstream: [Tencent Hunyuan 3D 2.0 Community License Agreement](LICENSE)
 - 写真1枚から：見えない面や細かい部品（タイヤ・車の底）があいまいになる。写真を複数にすると大きく良くなった
 - 一部の高品質の実行（`HQ=1` で octree 768 など）は出力が残っていない。原因（メモリなど）は未確認
 
-メモリの最大使用量と、メモリの少ない Mac で色付けまで動くかは、未確認です。
+メモリの最大使用量は、下のコップ・箱の比べで測った（17〜24 GB）。メモリの少ない Mac で色付けまで動くかは、未確認です。
 
 結果の画像は、上の英語の節の3枚です（3D の出力だけで、元の写真は載せていません）。
+
+単純な形（コップ・箱）で、画像1枚と4方向、turbo と高品質を比べました（2026-12-22）。
+
+- 画像は写真ではなく、`bench/make_test_objects.py` で形を作って描いたもの
+- `bench/run_bench.py` で8通りをまとめて実行。約45分（モデルのダウンロード5.5分を含む）。8通りすべて、形と色の両方ができた
+- 時間はモデルの読み込みを含む。メモリは `/usr/bin/time -l` の「peak memory footprint」（一番大きい段）。GPU のメモリを全部含むかは未確認
+- 色付けの前に、面を4万に減らしている
+
+時間とメモリ（コップ／箱）：
+
+- 画像1枚・turbo：132秒・20.1 GB／124秒・19.4 GB
+- 4方向・turbo：150秒・18.5 GB／125秒・18.6 GB
+- 画像1枚・高品質：314秒・21.9 GB／311秒・17.7 GB
+- 4方向・高品質：601秒・23.6 GB／583秒・17.4 GB
+
+できばえ（画像は上の英語の節の2枚）：
+
+- コップ・画像1枚・turbo：取っ手が折れて曲がり、内側に白っぽいしみ
+- コップ・4方向・turbo：丸い胴が四角い箱になり、前面に文字のような模様が付いた。真横から見た円柱が長方形に見えるためかもしれない（推測）
+- コップ・画像1枚・高品質：一番よい。丸い胴ときれいな取っ手
+- コップ・4方向・高品質：取っ手は合うが、胴が角の丸い四角になった
+- 箱：4通りとも正しい箱。画像1枚・turbo だけ、前面に緑がかったしみ
+- 単純な形では、画像1枚・高品質が一番よかった。ラジコンカーの写真と違い、4方向にしても良くならなかった
 
 ### Mac アプリ（任意）
 
