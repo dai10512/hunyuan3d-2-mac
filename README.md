@@ -23,7 +23,7 @@ The original README is kept as [README_upstream.md](README_upstream.md).
 
 | Area | Change |
 |---|---|
-| `custom_rasterizer` | CUDA-only kernel → builds CPU-only on macOS (`setup_mac.py`, `rasterizer_cpu_stub.cpp`, `#ifdef WITH_CUDA` in `rasterizer.h`). `render.py` rasterizes on CPU and moves results back to the original device. |
+| `custom_rasterizer` | CUDA-only kernel → builds CPU-only on macOS (`setup_mac.py`, `rasterizer_cpu_stub.cpp`, `CR_CPU_ONLY` macro in `rasterizer.h`, set only by `setup_mac.py`). `render.py` rasterizes on CPU and moves results back to the original device. |
 | `differentiable_renderer/setup.py` | Removed `-dynamiclib` from the macOS link flags so the extension links. |
 | Device | Hard-coded `cuda` → auto-select (CUDA, then MPS, then CPU) in `texgen/pipelines.py`, `hunyuanpaint/pipeline.py`, `mesh_render.py`. |
 | float64 | MPS has no float64; added `.float()` in `hunyuanpaint/pipeline.py` and `dehighlight_utils.py`. |
