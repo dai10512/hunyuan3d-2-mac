@@ -1,3 +1,4 @@
+# Modified by dai10512 (2026) to run on Apple Silicon (MPS). See README.md.
 # Hunyuan 3D is licensed under the TENCENT HUNYUAN NON-COMMERCIAL LICENSE AGREEMENT
 # except for the third-party components listed below.
 # Hunyuan 3D does not impose any additional limitations beyond what is outlined

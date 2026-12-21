@@ -1,3 +1,4 @@
+// Modified by dai10512 (2026) to run on Apple Silicon (MPS). See README.md.
 #ifndef RASTERIZER_H_
 #define RASTERIZER_H_
 
