@@ -107,6 +107,28 @@ What happened:
 - Box: all 4 cases gave a correct box. 1 image turbo painted a greenish stain on the front face.
 - For these simple objects, 1 image HQ was the best. 4 views did not help, unlike the RC car photos above.
 
+### Simple objects from free photos: turbo vs HQ
+
+The same test with real photos from Wikimedia Commons (2026-12-22), 1 photo each with `run_mac.py`. Free photos of the same object from 4 sides were not found, so there is no 4-view run here.
+
+- Mug: [Coffee Mug (Unsplash).jpg](https://commons.wikimedia.org/wiki/File:Coffee_Mug_(Unsplash).jpg), CC0. A white enamel mug with a dark rim and a printed design, side view on a wooden background.
+- Box: [Large Cardboard Moving Box Taped Closed (32067345357).jpg](https://commons.wikimedia.org/wiki/File:Large_Cardboard_Moving_Box_Taped_Closed_(32067345357).jpg), CC BY 2.0. A taped cardboard box, 3/4 view on a blue background.
+
+| Case | Mug: time / memory | Box: time / memory |
+|---|---|---|
+| 1 photo, turbo | 132 s / 19.8 GB | 127 s / 18.6 GB |
+| 1 photo, HQ | 305 s / 23.7 GB | 304 s / 21.0 GB |
+
+Left: turbo. Right: HQ (3D output only; the photos are at the links above).
+
+![mug from a photo](assets/mac/photo_mug.jpg)
+![box from a photo](assets/mac/photo_box.jpg)
+
+- All 4 runs gave shape + texture.
+- Mug: both have a round body and a clean handle. The dark rim and the printed design were painted on, but the small text in the design is garbled.
+- Box: both are correct boxes. Only HQ shows the tape line on top.
+- These came out better than the made-up images above. The background was removed automatically in both photos.
+
 ## Setup
 
 ```bash
@@ -238,6 +260,15 @@ Same as upstream: [Tencent Hunyuan 3D 2.0 Community License Agreement](LICENSE)
 - コップ・4方向・高品質：取っ手は合うが、胴が角の丸い四角になった
 - 箱：4通りとも正しい箱。画像1枚・turbo だけ、前面に緑がかったしみ
 - 単純な形では、画像1枚・高品質が一番よかった。ラジコンカーの写真と違い、4方向にしても良くならなかった
+
+無料の写真（Wikimedia Commons）でも、コップと箱を試しました（2026-12-22）。写真は各1枚で、出典とライセンスは上の英語の節に書いています。同じ物を4方向から撮った無料の写真は見つからず、4方向は試していません。
+
+- 画像1枚・turbo：132秒・19.8 GB／127秒・18.6 GB（コップ／箱）
+- 画像1枚・高品質：305秒・23.7 GB／304秒・21.0 GB（コップ／箱）
+- 4通りとも、形と色の両方ができた
+- コップ：どちらも丸い胴ときれいな取っ手。縁の黒い線と柄も塗られたが、柄の中の小さな文字は崩れた
+- 箱：どちらも正しい箱。高品質だけ、上のテープの線が出た
+- 上の自作の絵より、よい出来だった。背景は、どちらの写真も自動で消えた
 
 ### Mac アプリ（任意）
 
