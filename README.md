@@ -29,9 +29,10 @@ The original README is kept as [README_upstream.md](README_upstream.md).
 | `custom_rasterizer` | CUDA-only kernel → builds CPU-only on macOS (`setup_mac.py`, `rasterizer_cpu_stub.cpp`, `CR_CPU_ONLY` macro in `rasterizer.h`, set only by `setup_mac.py`). `render.py` rasterizes on CPU and moves results back to the original device. |
 | `differentiable_renderer/setup.py` | Removed `-dynamiclib` from the macOS link flags so the extension links. |
 | Device | Hard-coded `cuda` → auto-select (CUDA if present, else MPS, else CPU) in `texgen/pipelines.py`, `hunyuanpaint/pipeline.py`, `mesh_render.py`. |
-| float64 | MPS has no float64; added `.float()` in `hunyuanpaint/pipeline.py` and `dehighlight_utils.py`. |
+| float64 | MPS has no float64; added `.float()` in `hunyuanpaint/pipeline.py` and `dehighlight_utils.py`; `texgen/__init__.py` turns float64 tensors into float32 only when they are moved to MPS (the web UI's texture step needed this). |
 | `gradio_app.py` | Calls `torch.cuda.empty_cache()` only when CUDA is available, so the web UI runs on a Mac. |
 | New scripts | `run_mac.py`, `run_mv.py`, `export_print.py` (see below). |
+| Mac app | `mac_app/`: a small native window (`Hunyuan3D.app`) around the local web UI (see below). |
 
 Every modified or added source file carries a "Modified by / Added by dai10512" notice at the top.
 
@@ -53,7 +54,8 @@ All tests used photos of one object: a toy off-road RC car.
 
 | Run | Input | Result | Time |
 |---|---|---|---|
-| Web UI (`gradio_app.py`, turbo) | 1 photo | Shape only (no texture). Overall form is right; tires come out as smooth blobs, small parts are lumpy. | Unverified |
+| Web UI (`gradio_app.py`, turbo), "Gen Shape" | 1 photo | Shape only. Overall form is right; tires come out as smooth blobs, small parts are lumpy. | Unverified |
+| Web UI (`gradio_app.py`, turbo), "Gen Textured Shape" (default settings: 5 steps, octree 256) | 1 photo | **Shape + texture** (908k faces before reduction). Called through the web UI's API, not by clicking. | 106 s after the models were loaded: background removal 6 s, shape 17 s, face reduction 9 s, texture 73 s |
 | `run_mv.py` (turbo, 5 steps, octree 380) | Several photos (exact views unverified) | Shape + print STL + light GLB. | About 3.5 min or less, including model loading (estimated from file timestamps) |
 | `run_mv.py` (`HQ=1`, 50 steps, octree 512) | 4 photos (front / left / back / right) | Shape + print STL + light GLB. Clearly more detail: tire tread, grille, roof rack. | Unverified |
 | `run_mac.py` texture stage, on the light GLB above | 1 photo | **Textured GLB** (body color, tires, lights). | About 1 min 10 s, including model loading (estimated from file timestamps) |
@@ -65,6 +67,12 @@ What it was weak at (seen in the outputs):
 - Some HQ runs (`HQ=1` with octree 768, and one other HQ run) left no output. The cause (memory or something else) is unverified.
 
 Peak memory use, and whether a Mac with less memory can run the texture stage, are unverified.
+
+Renders of the results (3D output only; the input photos are not included):
+
+| 1 photo, shape (turbo) | 4 photos, shape (`HQ=1`) | 4-photo shape + texture |
+|---|---|---|
+| ![shape from 1 photo](assets/mac/shape_1photo.jpg) | ![shape from 4 photos](assets/mac/shape_4photos_hq.jpg) | ![textured](assets/mac/textured.jpg) |
 
 ## Setup
 
@@ -114,6 +122,18 @@ export PYTORCH_ENABLE_MPS_FALLBACK=1
   --host 127.0.0.1 --port 8080
 ```
 
+### Mac app (optional)
+
+```bash
+mac_app/build.sh        # builds ~/Applications/Hunyuan3D.app (needs Xcode command line tools)
+```
+
+- Opening the app starts the web UI in the background and shows it in its own window (no browser bar).
+- It listens on 127.0.0.1:8080 only. No Gradio share link.
+- Closing the window quits the app and stops the server it started. Log: `~/Library/Logs/Hunyuan3D.log`.
+- The app remembers where the repository is. Run `mac_app/build.sh` again after moving the repository.
+- Downloads from the UI go to `~/Downloads`.
+
 ## License
 
 Same as upstream: [Tencent Hunyuan 3D 2.0 Community License Agreement](LICENSE)
@@ -146,7 +166,8 @@ Same as upstream: [Tencent Hunyuan 3D 2.0 Community License Agreement](LICENSE)
 
 作ったもの（どれも、おもちゃのオフロードのラジコンカー1台の写真から）：
 
-- Web 画面（turbo）・写真1枚：形のみ（色なし）。全体の形は合うが、タイヤはなめらかな塊になり、細かい部品はでこぼこ。時間は未確認
+- Web 画面（turbo）・写真1枚・「Gen Shape」：形のみ。全体の形は合うが、タイヤはなめらかな塊になり、細かい部品はでこぼこ。時間は未確認
+- Web 画面（turbo）・写真1枚・「Gen Textured Shape」（既定の設定：5ステップ、octree 256）：**形と色の両方**ができた。クリックではなく Web 画面の API から呼んだ。モデルの読み込み後に106秒（背景の切り抜き6秒・形17秒・面の削減9秒・色付け73秒）
 - `run_mv.py`（turbo、5ステップ、octree 380）・写真複数枚（どの向きかは未確認）：形・印刷用 STL・軽い GLB。時間はモデルの読み込みを含めて約3.5分以内（ファイルの時刻からの目安）
 - `run_mv.py`（`HQ=1`、50ステップ、octree 512）・写真4枚（前・左・後ろ・右）：タイヤの溝・グリル・ルーフラックまで、はっきり細かくなった。時間は未確認
 - 上の軽い GLB に `run_mac.py` で色付け：**テクスチャ付きの GLB** ができた（車体の色・タイヤ・ライト）。時間はモデルの読み込みを含めて約1分10秒（ファイルの時刻からの目安）
@@ -158,3 +179,13 @@ Same as upstream: [Tencent Hunyuan 3D 2.0 Community License Agreement](LICENSE)
 - 一部の高品質の実行（`HQ=1` で octree 768 など）は出力が残っていない。原因（メモリなど）は未確認
 
 メモリの最大使用量と、メモリの少ない Mac で色付けまで動くかは、未確認です。
+
+結果の画像は、上の英語の節の3枚です（3D の出力だけで、元の写真は載せていません）。
+
+### Mac アプリ（任意）
+
+- `mac_app/build.sh` で `~/Applications/Hunyuan3D.app` を作ります（Xcode のコマンドラインツールが要ります）
+- 開くと裏で Web 画面を起動し、専用の窓（ブラウザのバーなし）で表示します
+- 127.0.0.1:8080 だけで待ち受けます。Gradio の公開リンクは使いません
+- 窓を閉じるとアプリが終わり、起動したサーバーも止まります。ログは `~/Library/Logs/Hunyuan3D.log`
+- リポジトリの場所を覚えるので、リポジトリを移したら `mac_app/build.sh` を作り直してください

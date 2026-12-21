@@ -10,21 +10,7 @@ from hy3dgen.rembg import BackgroundRemover
 from hy3dgen.shapegen import Hunyuan3DDiTFlowMatchingPipeline
 from hy3dgen.texgen import Hunyuan3DPaintPipeline
 
-# Mac: MPS has no float64. Downcast float64 tensors when they are sent to mps.
-_orig_to = torch.Tensor.to
-
-
-def _to_mps_safe(self, *args, **kwargs):
-    if self.dtype == torch.float64:
-        target = kwargs.get("device", args[0] if args else None)
-        if (isinstance(target, str) and target.startswith("mps")) or (
-            isinstance(target, torch.device) and target.type == "mps"
-        ):
-            self = _orig_to(self, torch.float32)
-    return _orig_to(self, *args, **kwargs)
-
-
-torch.Tensor.to = _to_mps_safe
+# (float64 -> float32 for MPS is handled in hy3dgen/texgen/__init__.py)
 
 src, out_dir = sys.argv[1], sys.argv[2]
 os.makedirs(out_dir, exist_ok=True)
