@@ -1,3 +1,4 @@
+# Added by dai10512 (2026) for the Apple Silicon port. Licensed under the Tencent Hunyuan 3D 2.0 Community License (see LICENSE).
 """Make 3D-print (STL) and game (low-poly GLB) versions of a shape.
 
 usage: export_print.py shape.glb out_dir [game_faces]
@@ -21,7 +22,6 @@ trimesh.repair.fix_normals(mesh)
 trimesh.repair.fill_holes(mesh)
 mesh.apply_translation(-mesh.bounds.mean(axis=0))
 mesh.apply_scale(150.0 / mesh.extents.max())  # longest side = 150 mm
-mesh.apply_translation([0, 0, 0])
 print(f"parts={len(parts)} faces={len(mesh.faces)} watertight={mesh.is_watertight} "
       f"size_mm={mesh.extents.round(1).tolist()}", flush=True)
 mesh.export(os.path.join(out_dir, "print.stl"))

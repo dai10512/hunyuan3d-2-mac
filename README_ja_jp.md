@@ -1,3 +1,5 @@
+> **Note:** this is the original upstream README, kept for reference. This repository is an unofficial Apple Silicon port, not affiliated with Tencent. See [README.md](README.md).
+
 [Read in English](README.md)
 [中文阅读](README_zh_cn.md)
 

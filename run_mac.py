@@ -1,3 +1,4 @@
+# Added by dai10512 (2026) for the Apple Silicon port. Licensed under the Tencent Hunyuan 3D 2.0 Community License (see LICENSE).
 import os
 import sys
 import time
@@ -49,7 +50,8 @@ else:
     mesh.export(shape_path)
     print(f"shape done {time.time() - t:.0f}s", flush=True)
     del shape
-    torch.mps.empty_cache()
+    if device == "mps":
+        torch.mps.empty_cache()
 
 t = time.time()
 paint = Hunyuan3DPaintPipeline.from_pretrained("tencent/Hunyuan3D-2")

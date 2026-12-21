@@ -5,7 +5,7 @@
 #include <torch/extension.h>
 #include <vector>
 #include <ATen/ATen.h>
-#ifdef WITH_CUDA
+#ifndef CR_CPU_ONLY
 #include <ATen/cuda/CUDAContext.h> // For CUDA context
 #else
 #define __host__

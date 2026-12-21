@@ -20,6 +20,9 @@ import numpy as np
 import torch
 import torch.distributed
 import torch.utils.checkpoint
+
+# Pick the accelerator: CUDA if present, else Apple MPS, else CPU.
+_DEVICE = 'cuda' if torch.cuda.is_available() else ('mps' if torch.backends.mps.is_available() else 'cpu')
 import transformers
 from PIL import Image
 import diffusers
@@ -220,7 +223,7 @@ class HunyuanPaintPipeline(StableDiffusionPipeline):
             scheduler.alphas_cumprod.numpy(),
             timesteps=scheduler.config.num_train_timesteps,
             ddim_timesteps=30,
-        ).to('mps')
+        ).to(_DEVICE)
         self.vae_scale_factor = 2 ** (len(self.vae.config.block_out_channels) - 1)
         self.image_processor = VaeImageProcessor(vae_scale_factor=self.vae_scale_factor)
         self.is_turbo = False
@@ -289,7 +292,7 @@ class HunyuanPaintPipeline(StableDiffusionPipeline):
                     if img.shape[2] > 3:
                         alpha = img[:, :, 3:]
                         img = img[:, :, :3] * alpha + bg_c * (1 - alpha)
-                    img = torch.from_numpy(img).permute(2, 0, 1).unsqueeze(0).contiguous().half().to("mps")
+                    img = torch.from_numpy(img).permute(2, 0, 1).unsqueeze(0).contiguous().half().to(_DEVICE)
                     view_imgs.append(img)
                 view_imgs = torch.cat(view_imgs, dim=0)
                 images_tensor.append(view_imgs.unsqueeze(0))
@@ -596,9 +599,9 @@ class HunyuanPaintPipeline(StableDiffusionPipeline):
         if self.is_turbo:
             bsz = 3
             N_gen = 15
-            index = torch.range(29, 0, -bsz, device='mps').long()
+            index = torch.range(29, 0, -bsz, device=_DEVICE).long()
             timesteps = self.solver.ddim_timesteps[index]
-            self.scheduler.set_timesteps(timesteps=timesteps.cpu(), device='mps')
+            self.scheduler.set_timesteps(timesteps=timesteps.cpu(), device=_DEVICE)
         else:
             timesteps, num_inference_steps = retrieve_timesteps(
                 self.scheduler, num_inference_steps, device, timesteps, sigmas

@@ -17,6 +17,9 @@ import cv2
 import numpy as np
 import torch
 import torch.nn.functional as F
+
+# Pick the accelerator: CUDA if present, else Apple MPS, else CPU.
+_DEVICE = 'cuda' if torch.cuda.is_available() else ('mps' if torch.backends.mps.is_available() else 'cpu')
 import trimesh
 from PIL import Image
 
@@ -124,7 +127,7 @@ class MeshRender():
         camera_distance=1.45, camera_type='orth',
         default_resolution=1024, texture_size=1024,
         use_antialias=True, max_mip_level=None, filter_mode='linear',
-        bake_mode='linear', raster_mode='cr', device='mps'):
+        bake_mode='linear', raster_mode='cr', device=_DEVICE):
 
         self.device = device
 

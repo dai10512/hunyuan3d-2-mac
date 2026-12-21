@@ -1,3 +1,4 @@
+# Added by dai10512 (2026) for the Apple Silicon port. Licensed under the Tencent Hunyuan 3D 2.0 Community License (see LICENSE).
 import os
 import sys
 import time
